@@ -88,3 +88,11 @@ node --test extension/core.test.js
 Packages appear under `dist/`. Build outputs, executables, secrets, and local editor files are excluded from Git. Use the Windows package's installer to load the built version. The installer registers the native host for your user account. Copying a file replaces the current clipboard contents.
 
 Read [Architecture](docs/architecture.md) for the component boundaries. Contributions use English [Conventional Commits](https://www.conventionalcommits.org/), such as `fix(host): reject missing image files`.
+
+## Automated builds and releases
+
+GitHub Actions tests and builds Windows and Linux packages on each push and pull request. The CI run stores the ZIP files as workflow artifacts.
+
+The Release workflow supports manual runs from the Actions tab. Manual runs build packages and a SHA256SUMS file without creating a release.
+
+A tag such as `v0.2.1` starts a release build. It must match the version in `extension/manifest.json`. After tests and builds pass, the workflow creates a draft GitHub Release with both packages and their SHA-256 checksums. Maintainers review the draft before publishing it. Existing releases are not overwritten.

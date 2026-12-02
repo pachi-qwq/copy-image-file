@@ -88,3 +88,11 @@ node --test extension/core.test.js
 安装包输出到 `dist/`。Git 不提交构建产物、可执行文件、密钥和编辑器本地配置。构建出的 Windows 安装包可以用于本机安装。安装会修改当前用户的本地通信注册信息。执行复制操作会替换当前剪贴板内容。
 
 组件边界见[架构说明](docs/architecture.md)。提交信息使用英文 [Conventional Commits](https://www.conventionalcommits.org/)，例如 `fix(host): reject missing image files`。
+
+## 自动构建与发布
+
+GitHub Actions 在每次推送和拉取请求后运行测试，并构建 Windows 和 Linux 安装包。CI 运行页面提供 ZIP 文件下载。
+
+Actions 页面的 Release 工作流支持手动运行。手动运行只生成安装包和 SHA256SUMS 校验文件，不创建 Release。
+
+`v0.2.1` 这类版本标签会触发发布构建。标签版本必须与 `extension/manifest.json` 中的版本一致。测试和构建通过后，工作流创建 GitHub Release 草稿，附带两个安装包和 SHA-256 校验文件。维护者检查草稿后发布。工作流不会覆盖已有 Release。
