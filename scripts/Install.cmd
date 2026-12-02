@@ -1,3 +1,5 @@
 @echo off
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1"
-pause
+setlocal
+set "COPY_IMAGE_FILE_SETUP=%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ". (Join-Path $env:COPY_IMAGE_FILE_SETUP 'messages.ps1'); Invoke-Setup -Operation install"
+exit /b %errorlevel%

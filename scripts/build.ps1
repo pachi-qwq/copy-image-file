@@ -25,7 +25,7 @@ try {
         }
         $scriptStage = Join-Path $stage 'scripts'
         New-Item -ItemType Directory -Force -Path $scriptStage | Out-Null
-        foreach ($file in @('Install.cmd', 'install.ps1', 'Uninstall.cmd', 'uninstall.ps1', 'install-linux.sh')) {
+        foreach ($file in @('Install.cmd', 'install.ps1', 'Uninstall.cmd', 'uninstall.ps1', 'messages.ps1', 'install-linux.sh')) {
             Copy-Item -LiteralPath (Join-Path $root "scripts/$file") -Destination $scriptStage -Force
         }
         Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination $stage -Recurse -Force
