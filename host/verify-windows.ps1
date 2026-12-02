@@ -20,8 +20,8 @@ try {
     try { $bitmap.Save($fixture, [System.Drawing.Imaging.ImageFormat]::Jpeg) }
     finally { $bitmap.Dispose() }
     $before = Get-ImageHash $fixture
-    & $HostBinary --copy $fixture
-    if ($LASTEXITCODE -ne 0) { throw 'Native host failed' }
+    $process = Start-Process -FilePath (Resolve-Path -LiteralPath $HostBinary).Path -ArgumentList @('--copy', ('"' + $fixture + '"')) -Wait -PassThru -WindowStyle Hidden
+    if ($process.ExitCode -ne 0) { throw 'Native host failed' }
     $files = [System.Windows.Forms.Clipboard]::GetFileDropList()
     if ($files.Count -ne 1 -or $files[0] -cne $fixture) { throw 'CF_HDROP does not match fixture' }
     if ([System.Windows.Forms.Clipboard]::ContainsImage()) { throw 'Unexpected bitmap on clipboard' }
