@@ -1,30 +1,122 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Copy Image File settings / 设置</title>
+  <title>Copy Image File</title>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <main>
-    <h1>Copy Image File</h1>
-    <p>Settings / 设置</p>
-    <form id="settings">
-      <label for="directory">Download subfolder / 下载子目录</label>
-      <input id="directory" required maxlength="180" autocomplete="off">
-      <p class="hint">Relative to Chrome's Downloads folder. Use / for nested folders. Absolute paths are not supported. For URLs without a known image suffix, Chrome chooses the location.<br>相对于 Chrome 下载目录，嵌套目录用 / 分隔。不支持绝对路径。地址没有已知图片后缀时，由 Chrome 决定位置。</p>
-      <label for="retention">Keep files for days / 保留天数</label>
-      <input id="retention" type="number" min="0" max="3650" step="1" required>
-      <p class="hint">0 keeps files forever. Cleanup runs when the extension starts and about once a day while Chrome is running. It only removes downloads recorded by this version. The last successfully copied file is always kept. Other apps may still need older files.<br>0 表示永久保留。扩展启动和 Chrome 运行期间约每天清理一次。只清理此版本记录的下载，始终保留最近成功复制的文件。其他应用可能仍需要旧文件。</p>
-      <button type="submit">Save settings / 保存设置</button>
-    </form>
-    <p id="result" role="status" aria-live="polite"></p>
-    <h2>Last copy / 最近复制</h2>
-    <p id="copy-status"></p>
-    <h2>Cleanup / 清理</h2>
-    <p id="cleanup-status"></p>
+  <main class="shell">
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="3.5"></rect>
+            <circle cx="9.2" cy="9.2" r="1.4" fill="currentColor" stroke="none"></circle>
+            <path d="M20 15.2l-4.2-4.2a1.4 1.4 0 0 0-2 0L6.5 18.3"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="title-row">
+            <h1>Copy Image File</h1>
+            <span id="version-badge" class="badge" hidden></span>
+          </div>
+          <p class="subtitle" data-i18n="subtitle"></p>
+        </div>
+      </div>
+
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </header>
+
+    <section class="card" aria-labelledby="storage-heading">
+      <div class="card-header">
+        <h2 id="storage-heading" data-i18n="storageTitle"></h2>
+        <p class="card-desc" data-i18n="storageDesc"></p>
+      </div>
+
+      <form id="settings" novalidate>
+        <div class="field">
+          <div class="field-top">
+            <label for="directory" data-i18n="dirLabel"></label>
+            <span class="field-tag" data-i18n="dirTag"></span>
+          </div>
+          <div class="input-wrap">
+            <input id="directory" name="directory" type="text" required maxlength="180" autocomplete="off" spellcheck="false" aria-describedby="directory-preview directory-hint directory-error">
+          </div>
+          <div id="directory-preview" class="path-preview" aria-live="polite">
+            <span class="path-root" data-i18n="downloadsRoot"></span>
+            <span class="path-sep" aria-hidden="true">/</span>
+            <code id="directory-preview-value">Copy Image File</code>
+            <span class="path-sep" aria-hidden="true">/</span>
+            <span class="path-file">photo.jpg</span>
+          </div>
+          <p id="directory-error" class="field-error" role="alert" hidden></p>
+          <p id="directory-hint" class="hint" data-i18n="dirHint"></p>
+        </div>
+
+        <hr class="divider">
+
+        <div class="field">
+          <div class="field-top">
+            <label for="retention" data-i18n="retentionLabel"></label>
+            <span id="retention-summary" class="field-tag"></span>
+          </div>
+
+          <div class="preset-row" role="group" aria-label="Retention presets">
+            <button type="button" class="preset-chip" data-days="0" data-i18n="presetForever"></button>
+            <button type="button" class="preset-chip" data-days="7" data-i18n="preset7d"></button>
+            <button type="button" class="preset-chip" data-days="30" data-i18n="preset30d"></button>
+            <button type="button" class="preset-chip" data-days="90" data-i18n="preset90d"></button>
+          </div>
+
+          <div class="number-row">
+            <input id="retention" name="retention" type="number" min="0" max="3650" step="1" inputmode="numeric" required aria-describedby="retention-hint retention-error">
+            <span class="unit" data-i18n="daysUnit"></span>
+          </div>
+          <p id="retention-error" class="field-error" role="alert" hidden></p>
+          <p id="retention-hint" class="hint" data-i18n="retentionHint"></p>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="save-btn" class="btn-primary" data-i18n="saveBtn"></button>
+          <button type="button" id="reset-btn" class="btn-secondary" data-i18n="resetBtn"></button>
+          <p id="result" class="status-pill" role="status" aria-live="polite" data-tone="idle"></p>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="activity-heading">
+      <div class="card-header card-header-inline">
+        <div>
+          <h2 id="activity-heading" data-i18n="activityTitle"></h2>
+          <p class="card-desc" data-i18n="activityDesc"></p>
+        </div>
+        <span id="tracked-badge" class="badge badge-muted"></span>
+      </div>
+
+      <dl class="status-list">
+        <div class="status-row">
+          <dt>
+            <span id="copy-dot" class="status-dot" data-state="idle" aria-hidden="true"></span>
+            <span data-i18n="lastCopyLabel"></span>
+          </dt>
+          <dd id="copy-status"></dd>
+        </div>
+        <div class="status-row">
+          <dt>
+            <span id="cleanup-dot" class="status-dot" data-state="idle" aria-hidden="true"></span>
+            <span data-i18n="cleanupLabel"></span>
+          </dt>
+          <dd id="cleanup-status"></dd>
+        </div>
+      </dl>
+    </section>
   </main>
+
   <script type="module" src="options.js"></script>
 </body>
 </html>

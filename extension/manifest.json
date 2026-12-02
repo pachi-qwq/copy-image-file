@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Copy Image File",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Copy an image as its original file for pasting into desktop apps.",
   "permissions": [
     "contextMenus",
