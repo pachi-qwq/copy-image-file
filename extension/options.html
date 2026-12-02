@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copy Image File settings / 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Copy Image File</h1>
+    <p>Settings / 设置</p>
+    <form id="settings">
+      <label for="directory">Download subfolder / 下载子目录</label>
+      <input id="directory" required maxlength="180" autocomplete="off">
+      <p class="hint">Relative to Chrome's Downloads folder. Use / for nested folders. Absolute paths are not supported. For URLs without a known image suffix, Chrome chooses the location.<br>相对于 Chrome 下载目录，嵌套目录用 / 分隔。不支持绝对路径。地址没有已知图片后缀时，由 Chrome 决定位置。</p>
+      <label for="retention">Keep files for days / 保留天数</label>
+      <input id="retention" type="number" min="0" max="3650" step="1" required>
+      <p class="hint">0 keeps files forever. Cleanup runs when the extension starts and about once a day while Chrome is running. It only removes downloads recorded by this version. The last successfully copied file is always kept. Other apps may still need older files.<br>0 表示永久保留。扩展启动和 Chrome 运行期间约每天清理一次。只清理此版本记录的下载，始终保留最近成功复制的文件。其他应用可能仍需要旧文件。</p>
+      <button type="submit">Save settings / 保存设置</button>
+    </form>
+    <p id="result" role="status" aria-live="polite"></p>
+    <h2>Last copy / 最近复制</h2>
+    <p id="copy-status"></p>
+    <h2>Cleanup / 清理</h2>
+    <p id="cleanup-status"></p>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

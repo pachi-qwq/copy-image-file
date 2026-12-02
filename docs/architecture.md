@@ -20,7 +20,11 @@ Windows uses a file-drop clipboard entry. Linux uses a `text/uri-list` selection
 
 ## Files and lifecycle
 
-Downloaded images remain in the browser download directory. The project does not delete them automatically because a pasted file reference can be read later. Uninstalling the host leaves image downloads untouched.
+Downloaded images remain in the browser download directory. Automatic deletion is disabled by default. Users can choose a retention period in the extension settings. Uninstalling the host leaves image downloads untouched.
+
+Settings and the managed-download ledger belong to extension local storage. Keeping a second configuration in the Go host would require synchronizing paths and retention policy between two processes. Chrome already owns download IDs and file removal, so the host continues to own only clipboard writes.
+
+The configured directory is relative to Chrome's default Downloads directory. Cleanup uses recorded download IDs and verifies the current download identity before removing a file. It never scans a directory. The latest successfully copied file and active download are excluded. Older pasted file references can stop working after their retention period expires. Downloads made before tracking was introduced remain untouched.
 
 Installation registers the helper for the current user. Installation does not change browser policies, require administrator access, or install the extension silently.
 

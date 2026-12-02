@@ -20,9 +20,16 @@ Use a Windows amd64 package from [Releases](https://github.com/pachi-qwq/copy-im
 
 The executable is unsigned. Windows or your security software can show a warning. Review the source and package provenance before running it. Managed browsers can prohibit unpacked extensions or native helpers.
 
-## Keep the downloaded file
+## Download settings and retention
 
-Images remain in the browser's download directory, normally under `Copy Image File`. For an unknown image suffix, Chrome chooses the filename and location. The clipboard refers to that file. Do not delete or move it before the receiving app has read it. You can remove old downloads after you finish sending them. The project does not remove downloads automatically.
+Click the extension toolbar icon, or choose **Extension options** on its card in `chrome://extensions`.
+
+- **Download subfolder** defaults to `Copy Image File` inside Chrome's download directory. Nested paths such as `Images/QQ` are supported. Absolute paths such as `D:/Images` are not supported. Change Chrome's download location to use a different drive. For an unknown image suffix, Chrome still chooses the filename and location.
+- **Keep files for days** defaults to `0`, which keeps files forever. Set 1–3650 days to enable cleanup. Changing the folder applies to future downloads. The retention policy applies to all downloads recorded by this version, including files in previously selected folders.
+
+Cleanup runs when the extension worker starts and about once a day while Chrome is running. It deletes only completed downloads in its own ledger whose browser download identity, extension ID, and filename still match. Files downloaded by older versions, unrelated files, and moved files are not deleted. Failed removals are retried later. Removing browser download history can prevent automatic cleanup.
+
+The last successfully copied file and an active download are always kept. The clipboard refers to a file on disk. Other apps can retain references to older files, so choose permanent retention if you need them later. Cleanup does not rewrite images or remove Chrome's download-history entries. The settings page shows the latest copy and cleanup status.
 
 The downloaded bytes come from the clicked image URL. On X, that URL can refer to a site-selected image variant. This extension does not promise the site's highest-resolution original.
 
@@ -52,7 +59,8 @@ The extension uses these permissions:
 | --- | --- |
 | `contextMenus` | Add the image context menu. |
 | `downloads` | Download the image and obtain its local filename. |
-| `storage` | Track pending work across extension worker restarts. |
+| `storage` | Save settings, pending work, and the managed download ledger. |
+| `alarms` | Run the daily expired-file cleanup when enabled. |
 | `nativeMessaging` | Ask the installed helper to copy the file. |
 
 The extension requests no broad website access. Download metadata and image files remain on your computer. Chrome's own download history and normal website requests still apply.

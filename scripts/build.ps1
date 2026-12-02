@@ -20,7 +20,7 @@ try {
         } finally { Pop-Location }
         $extensionStage = Join-Path $stage 'extension'
         New-Item -ItemType Directory -Force -Path $extensionStage | Out-Null
-        foreach ($file in @('manifest.json', 'background.js', 'core.js')) {
+        foreach ($file in @('manifest.json', 'background.js', 'core.js', 'settings.js', 'options.html', 'options.js', 'options.css')) {
             Copy-Item -LiteralPath (Join-Path $root "extension/$file") -Destination $extensionStage -Force
         }
         $scriptStage = Join-Path $stage 'scripts'
