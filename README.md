@@ -2,9 +2,9 @@
 
 [简体中文](README.zh-CN.md) · [MIT license](LICENSE)
 
-Copy images from your browser and paste them as files into QQ or other desktop apps. The Chrome extension downloads the image. A Go native messaging host adds the downloaded file to the system clipboard without decoding, resizing, or re-encoding it.
+Copy images from your browser and paste them as files into desktop apps that support file pasting. The Chrome extension downloads the image. A Go native messaging host adds the downloaded file to the system clipboard without decoding, resizing, or re-encoding it.
 
-The extension requires a native host and must be loaded in developer mode. It is not published in the Chrome Web Store. QQ can choose how to display or encode a pasted file. QQ integration has not been tested. The sent image may differ in size from the downloaded file.
+The extension requires a native host and must be loaded in developer mode. It is not published in the Chrome Web Store. The receiving app controls how a pasted file is displayed or encoded. Desktop app integration has not been tested. Files may be re-encoded when shared.
 
 ## Install on Windows
 
@@ -16,7 +16,7 @@ Download the Windows amd64 ZIP from [Releases](https://github.com/pachi-qwq/copy
 4. Enable **Developer mode**.
 5. Choose **Load unpacked** and select `%LOCALAPPDATA%\CopyImageFile\extension`.
 6. Right-click an image and choose **Copy image file**.
-7. Wait for the extension's success status, then switch to QQ and paste.
+7. Wait for the extension's success status, then switch to the receiving app and paste.
 
 The executable is unsigned. Windows or your security software can show a warning. Review the source and package provenance before running it. Managed browsers can prohibit unpacked extensions or native helpers.
 
@@ -24,7 +24,7 @@ The executable is unsigned. Windows or your security software can show a warning
 
 Click the extension toolbar icon, or choose **Extension options** on its card in `chrome://extensions`.
 
-- **Download subfolder** defaults to `Copy Image File` inside Chrome's download directory. Nested paths such as `Images/QQ` are supported. Absolute paths such as `D:/Images` are not supported. Change Chrome's download location to use a different drive. For an unknown image suffix, Chrome still chooses the filename and location.
+- **Download subfolder** defaults to `Copy Image File` inside Chrome's download directory. Nested paths such as `Images/Shared` are supported. Absolute paths such as `D:/Images` are not supported. Change Chrome's download location to use a different drive. For an unknown image suffix, Chrome still chooses the filename and location.
 - **Keep files for days** defaults to `0`, which keeps files forever. Set 1–3650 days to enable cleanup. Changing the folder applies to future downloads. The retention policy applies to all downloads recorded by this version, including files in previously selected folders.
 
 Cleanup runs when the extension worker starts and about once a day while Chrome is running. Cleanup deletes only completed downloads that match its saved records. It checks the browser download record, extension ID, and filename before deleting a file. Files downloaded by older versions, unrelated files, and moved files are not deleted. Failed removals are retried later. Removing browser download history can prevent automatic cleanup.
@@ -45,7 +45,7 @@ Linux support is experimental. The helper writes a `text/uri-list` selection thr
 
 Extract the Linux amd64 package and run `sh scripts/install-linux.sh`. Load `~/.local/share/copy-image-file/extension` as an unpacked extension in Chrome or Chromium. If you set `XDG_DATA_HOME`, use that directory instead of `~/.local/share`.
 
-Native host manifests are registered for Google Chrome and Chromium under `XDG_CONFIG_HOME`, or `~/.config` by default. Other browsers and Flatpak or Snap installations are not supported. Desktop apps differ in whether they accept a file URI as an image or attachment. The clipboard utility may keep a background process running to serve the clipboard contents. Linux desktop and QQ integration still require manual verification.
+Native host manifests are registered for Google Chrome and Chromium under `XDG_CONFIG_HOME`, or `~/.config` by default. Other browsers and Flatpak or Snap installations are not supported. Desktop apps differ in whether they accept a file URI as an image or attachment. The clipboard utility may keep a background process running to serve the clipboard contents. Linux desktop clipboard integration still requires manual verification.
 
 To uninstall on Linux, remove the extension in the browser. Remove `ink.pachi.copy_image_file.json` from the `google-chrome/NativeMessagingHosts` and `chromium/NativeMessagingHosts` directories under your configuration directory. Delete your `copy-image-file` installation directory after checking its contents. Downloads remain untouched.
 
@@ -69,7 +69,7 @@ The extension requests no broad website access. Download metadata and image file
 
 - If copying fails, hover over the extension icon to read its status. Check that the helper is installed and that the extension ID matches the native host's allowed origin.
 - If the image download fails, check Chrome's download page. Authentication, blocked downloads, temporary URLs, and site restrictions can prevent a download.
-- If QQ pastes an attachment, that is the receiving app's behavior. This project cannot force an app to use its image-message mode.
+- The receiving app may paste a file as an image or an attachment. The extension cannot control how an app handles pasted files.
 - If pasting stops working, check that the downloaded file still exists.
 
 ## Development

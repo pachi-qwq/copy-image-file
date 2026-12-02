@@ -2,7 +2,7 @@
 
 ## Goal
 
-Preserve the downloaded image file's bytes while placing a file reference on the system clipboard. The receiving application owns message encoding and presentation.
+Preserve the downloaded image file's bytes while placing a file reference on the system clipboard. The receiving application controls how pasted files are displayed or encoded.
 
 ## Alternatives
 
@@ -32,4 +32,4 @@ The extension persists pending work. If its worker stops after a native clipboar
 
 ## Verification boundary
 
-Unit tests cover native message boundaries and extension orchestration. Package builds cover Windows and Linux amd64 compilation. Desktop clipboard and QQ send behavior need direct integration checks. A successful build alone does not establish that QQ sends the original bytes.
+Unit tests cover native message boundaries and extension orchestration. Package builds cover Windows and Linux amd64 compilation. Desktop clipboard integration and file sharing in receiving applications need direct integration checks. A successful build alone does not establish that receiving applications preserve the original bytes.
