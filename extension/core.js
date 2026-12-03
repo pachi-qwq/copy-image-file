@@ -182,7 +182,7 @@ export function createController(api) {
     if (item.state !== 'complete') return;
     if (item.danger && !['safe', 'accepted', 'allowlistedByPolicy', 'deepScannedSafe'].includes(item.danger)) {
       await api.storage.local.remove('active');
-      throw new Error('Chrome has not approved this download. Check Downloads.');
+      throw new Error('The browser has not approved this download. Check Downloads.');
     }
     try {
       const { managed = [] } = await api.storage.local.get('managed');
@@ -304,7 +304,7 @@ export function createController(api) {
         await finish(active.id);
         const state = await api.storage.local.get('active');
         if (state.active) {
-          await status('…', 'A download is running. Wait, or cancel it in Chrome Downloads.');
+          await status('…', 'A download is running. Wait, or cancel it in browser Downloads.');
           return;
         }
       }

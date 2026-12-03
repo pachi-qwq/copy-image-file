@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { createController, downloadName, HOST, menuTitleForLang } from './core.js';
 import { DEFAULT_SETTINGS, validateSettings, loadSettings } from './settings.js';
 
@@ -340,4 +341,23 @@ test('cleanupNow removes all non-latest tracked files even when retentionDays is
   assert.equal(summary.failures, 0);
   assert.equal(summary.remaining, 1);
   assert.deepEqual(m.data.managed.map(x => x.id), ['native:latest']);
+});
+
+test('Chrome and Firefox manifests stay synchronized with valid Gecko settings', () => {
+  const chromeManifest = JSON.parse(readFileSync(new URL('./manifest.json', import.meta.url), 'utf8'));
+  const firefoxManifest = JSON.parse(readFileSync(new URL('./manifest.firefox.json', import.meta.url), 'utf8'));
+  assert.equal(firefoxManifest.manifest_version, 3);
+  assert.equal(firefoxManifest.version, chromeManifest.version);
+  assert.deepEqual(firefoxManifest.permissions, chromeManifest.permissions);
+  assert.deepEqual(firefoxManifest.icons, chromeManifest.icons);
+  assert.deepEqual(firefoxManifest.action, chromeManifest.action);
+  for (const iconPath of Object.values({ ...chromeManifest.icons, ...chromeManifest.action?.default_icon })) {
+    assert.equal(existsSync(new URL(`./${iconPath}`, import.meta.url)), true, `missing icon ${iconPath}`);
+  }
+  assert.equal(firefoxManifest.key, undefined);
+  assert.deepEqual(firefoxManifest.background, { scripts: ['background.js'], type: 'module' });
+  assert.equal(firefoxManifest.browser_specific_settings?.gecko?.id, 'copy-image-file@pachi.ink');
+  assert.deepEqual(firefoxManifest.browser_specific_settings?.gecko?.data_collection_permissions, {
+    required: ['none'],
+  });
 });

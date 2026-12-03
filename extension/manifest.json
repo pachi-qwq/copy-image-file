@@ -1,8 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Copy Image File",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Copy an image as its original file for pasting into desktop apps.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": [
     "contextMenus",
     "downloads",
@@ -17,7 +23,11 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Copy Image File"
+    "default_title": "Copy Image File",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqajKoOOB1aFTAosK9/OxvFnRURuuXKrOHOpmdx0fjJCb2hIks08JeHA4G2S3WdVi/51bdQXzpSrFJMryHg/m4RZgHelGSlycuY0H8ZGaMACdLBU0YCS+77DJOlLcXcF3BhJ+xo2U1lxqCukf7jWxK7bTCYRod21KTgnkCuv7i9hMB3wxKCfrlWP9B41ZAwWtjxUamK96SrucmGdvC8wOIT9qEQcPQeBFRHlUCOsa0LQVjAD5oy7fyeYFx2NNIKh5xouuswouyY0wPvXmDfDTnRMrZXnkTL1qBFQuGxRJC9EnVMw78pIqmaNDd8zUC0Zrso9+SH71dgPVsc9qYzhWKwIDAQAB",
   "options_ui": {

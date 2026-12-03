@@ -37,7 +37,16 @@ The extension downloads the image at the URL you right-clicked. On X, that URL m
 
 To update, extract the new package and run `scripts/Install.cmd` again. Then click **Reload** on the extension card in `chrome://extensions`. The public manifest key keeps the extension ID stable across installs.
 
-To uninstall, run `%LOCALAPPDATA%\CopyImageFile\Uninstall.cmd` and remove the extension from `chrome://extensions`. After removing the extension, delete the remaining `%LOCALAPPDATA%\CopyImageFile` folder. Downloaded images remain untouched.
+To uninstall, run `%LOCALAPPDATA%\CopyImageFile\Uninstall.cmd` and remove the extension from `chrome://extensions` (or `about:addons` in Firefox). After removing the extension, delete the remaining `%LOCALAPPDATA%\CopyImageFile` folder. Downloaded images remain untouched.
+
+## Firefox support
+
+The native host installer (`scripts/Install.cmd` on Windows, `scripts/install-linux.sh` on Linux) registers the helper for both Chrome and Firefox automatically (`copy-image-file@pachi.ink`).
+
+- **Permanent install (recommended)**: Submit `copy-image-file-<version>-firefox.zip` to Mozilla Add-ons (AMO) using self-distribution ("On your own") to obtain a signed `.xpi`, then drag the `.xpi` into Firefox (`about:addons`).
+- **Temporary testing**: Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and select `%LOCALAPPDATA%\CopyImageFile\extension-firefox\manifest.json` (Windows) or `~/.local/share/copy-image-file/extension-firefox/manifest.json` (Linux). Temporary add-ons are removed when Firefox restarts.
+
+Firefox 140 or newer is required. Firefox desktop integration still requires manual verification.
 
 ## Linux support
 

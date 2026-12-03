@@ -1,23 +1,25 @@
 import { HOST } from './core.js';
 import { DEFAULT_SETTINGS, loadSettings, validateSettings } from './settings.js';
 
+const extApi = globalThis.browser ?? globalThis.chrome;
+
 const COPY = {
   zh: {
     pageTitle: 'Copy Image File · 设置',
     subtitle: '以原始图片文件复制到剪贴板，避免桌面应用粘贴膨胀',
     storageTitle: '下载与保留',
-    storageDesc: '右键复制的图片会先保存到 Chrome 下载目录，再写入系统文件剪贴板。',
+    storageDesc: '右键复制的图片会先保存到浏览器下载目录，再写入系统文件剪贴板。',
     dirLabel: '下载子目录',
     dirTag: '相对路径',
     downloadsRoot: 'Downloads',
-    dirHint: '位于 Chrome 下载目录内，嵌套目录用 / 分隔，不支持绝对路径。地址无已知图片后缀时，由 Chrome 决定保存位置。',
+    dirHint: '位于浏览器下载目录内，嵌套目录用 / 分隔，不支持绝对路径。地址无已知图片后缀时，由浏览器决定保存位置。',
     retentionLabel: '自动清理周期',
     presetForever: '永久保留',
     preset7d: '7 天',
     preset30d: '30 天',
     preset90d: '90 天',
     daysUnit: '天（0 为不清理）',
-    retentionHint: '扩展启动与 Chrome 运行期间约每天清理一次。仅清理本扩展记录的下载，最近一次成功复制的文件始终保留。',
+    retentionHint: '扩展启动与浏览器运行期间约每天清理一次。仅清理本扩展记录的下载，最近一次成功复制的文件始终保留。',
     saveBtn: '保存设置',
     resetBtn: '恢复默认',
     savedMsg: '已保存，对后续下载生效。',
@@ -52,18 +54,18 @@ const COPY = {
     pageTitle: 'Copy Image File · Settings',
     subtitle: 'Copy original image files to the clipboard without bitmap bloat',
     storageTitle: 'Storage & retention',
-    storageDesc: 'Images are saved inside Chrome Downloads before being placed on the file clipboard.',
+    storageDesc: 'Images are saved inside browser Downloads before being placed on the file clipboard.',
     dirLabel: 'Download subfolder',
     dirTag: 'Relative path',
     downloadsRoot: 'Downloads',
-    dirHint: 'Relative to Chrome Downloads. Use / for nested folders. Absolute paths are not supported. URLs without a known image suffix use Chrome’s default location.',
+    dirHint: 'Relative to browser Downloads. Use / for nested folders. Absolute paths are not supported. URLs without a known image suffix use the browser’s default location.',
     retentionLabel: 'Auto-cleanup retention',
     presetForever: 'Keep forever',
     preset7d: '7 days',
     preset30d: '30 days',
     preset90d: '90 days',
     daysUnit: 'days (0 = forever)',
-    retentionHint: 'Runs on startup and roughly once a day while Chrome is open. Only removes downloads tracked by this extension, and always keeps the latest copied file.',
+    retentionHint: 'Runs on startup and roughly once a day while the browser is open. Only removes downloads tracked by this extension, and always keeps the latest copied file.',
     saveBtn: 'Save settings',
     resetBtn: 'Reset defaults',
     savedMsg: 'Saved. Applies to future downloads.',
@@ -122,11 +124,11 @@ function detectLang() {
     try { return localStorage.getItem('cif_lang'); } catch { return null; }
   })();
   if (saved === 'zh' || saved === 'en') return saved;
-  const ui = chrome.i18n?.getUILanguage?.() || navigator.language || 'en';
+  const ui = extApi.i18n?.getUILanguage?.() || navigator.language || 'en';
   return ui.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 }
 
-const manifestVersion = chrome.runtime?.getManifest?.().version || '';
+const manifestVersion = extApi.runtime?.getManifest?.().version || '';
 let lang = detectLang();
 let resultTimer = 0;
 let helperResultTimer = 0;
@@ -190,7 +192,7 @@ async function checkHelper(showToast = false) {
   lastHelperProbe = { state: 'warn', kind: 'checking', version: '' };
   renderHelperProbe();
   try {
-    const res = await chrome.runtime.sendNativeMessage(HOST, { action: 'ping' });
+    const res = await extApi.runtime.sendNativeMessage(HOST, { action: 'ping' });
     if (res?.ok && res.version) {
       const helperBase = baseSemver(res.version);
       const extBase = baseSemver(manifestVersion);
@@ -284,7 +286,7 @@ function applyLanguage() {
 }
 
 async function refreshCacheStatus() {
-  const { managed = [], lastCopiedId, active } = await chrome.storage.local.get([
+  const { managed = [], lastCopiedId, active } = await extApi.storage.local.get([
     'managed',
     'lastCopiedId',
     'active',
@@ -319,7 +321,7 @@ for (const btn of langButtons) {
     try { localStorage.setItem('cif_lang', lang); } catch {}
     applyLanguage();
     void refreshCacheStatus();
-    chrome.runtime.sendMessage({ type: 'setLanguage', lang }).catch(() => {});
+    extApi.runtime.sendMessage({ type: 'setLanguage', lang }).catch(() => {});
   });
 }
 
@@ -359,7 +361,7 @@ form.addEventListener('submit', async (event) => {
       downloadDirectory: directoryInput.value,
       retentionDays: Number(retentionInput.value),
     });
-    await chrome.storage.local.set({ settings });
+    await extApi.storage.local.set({ settings });
     showResult(t('savedMsg'), 'ok');
   } catch (error) {
     showResult(error.message, 'err');
@@ -374,7 +376,7 @@ cleanupNowBtn.addEventListener('click', async () => {
   cleanupNowBtn.disabled = true;
   showHelperResult(t('cleanupRunning'), 'ok');
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'cleanupNow' });
+    const res = await extApi.runtime.sendMessage({ type: 'cleanupNow' });
     if (!res?.ok) {
       showHelperResult(res?.error || t('cleanupFailed'), 'err');
     } else if (res.failures > 0) {
@@ -390,11 +392,11 @@ cleanupNowBtn.addEventListener('click', async () => {
 });
 
 try {
-  const { uiLang } = await chrome.storage.local.get('uiLang');
+  const { uiLang } = await extApi.storage.local.get('uiLang');
   if (uiLang === 'zh' || uiLang === 'en') {
     lang = uiLang;
   }
-  const settings = await loadSettings(chrome.storage.local);
+  const settings = await loadSettings(extApi.storage.local);
   directoryInput.value = settings.downloadDirectory;
   retentionInput.value = String(settings.retentionDays);
 } catch (error) {
@@ -402,7 +404,7 @@ try {
 }
 
 applyLanguage();
-chrome.storage.onChanged.addListener(() => {
+extApi.storage.onChanged.addListener(() => {
   void refreshCacheStatus();
 });
 await Promise.all([refreshCacheStatus(), checkHelper(false)]);

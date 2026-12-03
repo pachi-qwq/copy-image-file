@@ -37,7 +37,16 @@
 
 新版安装包解压并运行 `scripts/Install.cmd` 后，`chrome://extensions` 中的「重新加载」会启用新版扩展。扩展清单中的公开密钥用于保持扩展 ID 一致。
 
-`%LOCALAPPDATA%\CopyImageFile\Uninstall.cmd` 用于卸载本地工具，Chrome 中的扩展需要单独移除。之后可以删除剩余的 `%LOCALAPPDATA%\CopyImageFile` 文件夹。下载图片不会被删除。
+`%LOCALAPPDATA%\CopyImageFile\Uninstall.cmd` 用于卸载本地工具，Chrome 或 Firefox 中的扩展需要单独移除（`chrome://extensions` / `about:addons`）。之后可以删除剩余的 `%LOCALAPPDATA%\CopyImageFile` 文件夹。下载图片不会被删除。
+
+## Firefox 支持
+
+安装脚本（Windows 的 `scripts/Install.cmd`、Linux 的 `scripts/install-linux.sh`）会自动同时为 Chrome 和 Firefox 注册本地通信清单（Gecko ID：`copy-image-file@pachi.ink`）。
+
+- **永久安装（推荐）**：把构建产物 `copy-image-file-<version>-firefox.zip` 上传到 Mozilla Add-ons（AMO）选择「自行分发（On your own）」免费自签名拿到 `.xpi`，直接拖进 Firefox（`about:addons`）即可永久使用。
+- **临时测试**：在 Firefox 打开 `about:debugging#/runtime/this-firefox`，点「临时载入附加组件」，选择 `%LOCALAPPDATA%\CopyImageFile\extension-firefox\manifest.json`（Windows）或 `~/.local/share/copy-image-file/extension-firefox/manifest.json`（Linux）。临时加载会在重启 Firefox 后失效。
+
+需要 Firefox 140 及以上版本。Firefox 桌面端实测尚待验证。
 
 ## Linux 支持
 

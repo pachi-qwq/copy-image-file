@@ -1,12 +1,13 @@
 import { createController } from './core.js';
 
-const controller = createController(chrome);
-chrome.runtime.onInstalled.addListener(controller.install);
-chrome.contextMenus.onClicked.addListener(controller.click);
-chrome.downloads.onChanged.addListener(controller.changed);
-chrome.action.onClicked.addListener(controller.inspect);
-chrome.alarms.onAlarm.addListener(controller.alarm);
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+const extApi = globalThis.browser ?? globalThis.chrome;
+const controller = createController(extApi);
+extApi.runtime.onInstalled.addListener(controller.install);
+extApi.contextMenus.onClicked.addListener(controller.click);
+extApi.downloads.onChanged.addListener(controller.changed);
+extApi.action.onClicked.addListener(controller.inspect);
+extApi.alarms.onAlarm.addListener(controller.alarm);
+extApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'cleanupNow') {
     controller.cleanupNow().then(
       (summary) => sendResponse({ ok: true, ...summary }),
