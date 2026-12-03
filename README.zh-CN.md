@@ -43,7 +43,7 @@
 
 安装脚本（Windows 的 `scripts/Install.cmd`、Linux 的 `scripts/install-linux.sh`）会自动同时为 Chrome 和 Firefox 注册本地通信清单（Gecko ID：`copy-image-file@pachi.ink`）。
 
-- **永久安装（推荐）**：把构建产物 `copy-image-file-<version>-firefox.zip` 上传到 Mozilla Add-ons（AMO）选择「自行分发（On your own）」免费自签名拿到 `.xpi`，直接拖进 Firefox（`about:addons`）即可永久使用。
+- **永久安装（推荐）**：从 [Releases](https://github.com/pachi-qwq/copy-image-file/releases) 下载已签名的 `copy-image-file-<version>-firefox.xpi`，直接拖进 Firefox（`about:addons`）即可永久使用。
 - **临时测试**：在 Firefox 打开 `about:debugging#/runtime/this-firefox`，点「临时载入附加组件」，选择 `%LOCALAPPDATA%\CopyImageFile\extension-firefox\manifest.json`（Windows）或 `~/.local/share/copy-image-file/extension-firefox/manifest.json`（Linux）。临时加载会在重启 Firefox 后失效。
 
 需要 Firefox 140 及以上版本。Firefox 桌面端实测尚待验证。
@@ -104,4 +104,4 @@ GitHub Actions 在每次推送和拉取请求后运行测试，并构建 Windows
 
 Actions 页面的 Release 工作流支持手动运行。手动运行只生成安装包和 SHA256SUMS 校验文件，不创建 Release。
 
-`v0.2.1` 这类版本标签会触发发布构建。标签版本必须与 `extension/manifest.json` 中的版本一致。测试和构建通过后，工作流创建 GitHub Release 草稿，附带两个安装包和 SHA-256 校验文件。维护者检查草稿后发布。工作流不会覆盖已有 Release。
+`v0.3.0` 这类版本标签会触发发布构建。标签版本必须与 `extension/manifest.json` 和 `extension/manifest.firefox.json` 中的版本一致。测试和构建通过后，工作流会在配置了 AMO 密钥时自动签出 Firefox 的 `.xpi`，并创建 GitHub Release 草稿，附带各平台压缩包、`.xpi` 和 SHA-256 校验文件。维护者检查草稿后发布。工作流不会覆盖已有 Release。

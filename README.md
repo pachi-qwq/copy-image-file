@@ -43,7 +43,7 @@ To uninstall, run `%LOCALAPPDATA%\CopyImageFile\Uninstall.cmd` and remove the ex
 
 The native host installer (`scripts/Install.cmd` on Windows, `scripts/install-linux.sh` on Linux) registers the helper for both Chrome and Firefox automatically (`copy-image-file@pachi.ink`).
 
-- **Permanent install (recommended)**: Submit `copy-image-file-<version>-firefox.zip` to Mozilla Add-ons (AMO) using self-distribution ("On your own") to obtain a signed `.xpi`, then drag the `.xpi` into Firefox (`about:addons`).
+- **Permanent install (recommended)**: Download the signed `copy-image-file-<version>-firefox.xpi` from [Releases](https://github.com/pachi-qwq/copy-image-file/releases) and drag it into Firefox (`about:addons`).
 - **Temporary testing**: Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and select `%LOCALAPPDATA%\CopyImageFile\extension-firefox\manifest.json` (Windows) or `~/.local/share/copy-image-file/extension-firefox/manifest.json` (Linux). Temporary add-ons are removed when Firefox restarts.
 
 Firefox 140 or newer is required. Firefox desktop integration still requires manual verification.
@@ -104,4 +104,4 @@ GitHub Actions tests and builds Windows and Linux packages on each push and pull
 
 The Release workflow supports manual runs from the Actions tab. Manual runs build packages and a SHA256SUMS file without creating a release.
 
-A tag such as `v0.2.1` starts a release build. It must match the version in `extension/manifest.json`. After tests and builds pass, the workflow creates a draft GitHub Release with both packages and their SHA-256 checksums. Maintainers review the draft before publishing it. Existing releases are not overwritten.
+A tag such as `v0.3.0` starts a release build. It must match the version in both `extension/manifest.json` and `extension/manifest.firefox.json`. After tests and builds pass, the workflow signs the Firefox `.xpi` via AMO when credentials are configured, and creates a draft GitHub Release with the archives, `.xpi`, and SHA-256 checksums. Maintainers review the draft before publishing it. Existing releases are not overwritten.

@@ -48,14 +48,44 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.value }}
         run: ./scripts/build.ps1 -Version $env:PACKAGE_VERSION
+      - name: Sign Firefox extension (AMO unlisted)
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.value }}
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [[ -z "$WEB_EXT_API_KEY" || -z "$WEB_EXT_API_SECRET" ]]; then
+            echo "AMO secrets not configured; skipping Firefox XPI signing."
+            exit 0
+          fi
+          mkdir -p dist/amo-signed
+          npx --yes web-ext sign \
+            --channel=unlisted \
+            --source-dir "dist/copy-image-file-${PACKAGE_VERSION}-firefox" \
+            --artifacts-dir dist/amo-signed \
+            --approval-timeout 300000
+          shopt -s nullglob
+          xpis=(dist/amo-signed/*.xpi)
+          if [[ ${#xpis[@]} -ne 1 ]]; then
+            echo "Expected exactly 1 signed XPI, found ${#xpis[@]}"
+            exit 1
+          fi
+          cp "${xpis[0]}" "dist/copy-image-file-${PACKAGE_VERSION}-firefox.xpi"
       - name: Generate checksums
         working-directory: dist
-        run: sha256sum *.zip > SHA256SUMS
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(*.zip *.xpi)
+          sha256sum "${files[@]}" > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: release-packages
           path: |
             dist/*.zip
+            dist/*.xpi
             dist/SHA256SUMS
           if-no-files-found: error
 
@@ -71,7 +101,11 @@ jobs:
           name: release-packages
           path: dist
       - name: Create release draft
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS --draft --verify-tag --generate-notes
+        run: |
+          shopt -s nullglob
+          assets=(dist/*.zip dist/*.xpi dist/SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" --draft --verify-tag --generate-notes
