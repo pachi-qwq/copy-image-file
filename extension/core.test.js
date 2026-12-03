@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createController, downloadName, HOST } from './core.js';
+import { createController, downloadName, HOST, menuTitleForLang } from './core.js';
 import { DEFAULT_SETTINGS, validateSettings, loadSettings } from './settings.js';
 
 function mock() {
@@ -161,7 +161,10 @@ test('completed download sends its actual file path, once, without reading image
   const c = createController(m.api);
   await c.click({ menuItemId: 'copy-image-file', srcUrl: 'https://example.com/a.jpg' });
   await c.changed({ id: 1 });
-  assert.deepEqual(m.calls.filter(x => x[0] === 'native'), [['native', HOST, { path: 'C:\\Downloads\\photo.jpg' }]]);
+  assert.deepEqual(
+    m.calls.filter(x => x[0] === 'native' && x[2].path),
+    [['native', HOST, { path: 'C:\\Downloads\\photo.jpg' }]],
+  );
   assert.equal(m.data.active, undefined);
 });
 
@@ -184,7 +187,7 @@ test('second click cannot overtake an unfinished download', async () => {
   const c = createController(m.api);
   await Promise.all([1, 2].map(() => c.click({ menuItemId: 'copy-image-file', srcUrl: 'https://example.com/a.png' })));
   assert.equal(m.calls.filter(x => x[0] === 'download').length, 1);
-  assert.equal(m.calls.filter(x => x[0] === 'native').length, 0);
+  assert.equal(m.calls.filter(x => x[0] === 'native' && x[2].path).length, 0);
 });
 
 test('native failure leaves actionable status and permits retry', async () => {
@@ -207,4 +210,134 @@ test('unrelated completion and unsafe download never reach native host', async (
   assert.equal(m.calls.length, 0);
   assert.equal(m.data.active, undefined);
   assert.match(m.data.lastStatus, /not approved/);
+});
+
+
+test('Tier 0 instant reuse copies existing file by URL without downloading', async () => {
+  const m = mock();
+  m.data.managed = [{
+    id: 'native:1',
+    kind: 'native',
+    filename: 'C:\\Downloads\\Copy Image File\\cached.jpg',
+    url: 'https://pbs.twimg.com/media/abc?format=jpg&name=large',
+    directory: 'Copy Image File',
+    createdAt: Date.now(),
+  }];
+  const c = createController(m.api);
+  await c.click({ menuItemId: 'copy-image-file', srcUrl: 'https://pbs.twimg.com/media/abc?format=jpg&name=large' });
+  assert.equal(m.calls.filter(x => x[0] === 'download').length, 0);
+  assert.deepEqual(m.calls, [['native', HOST, { path: 'C:\\Downloads\\Copy Image File\\cached.jpg' }]]);
+  assert.equal(m.data.lastCopiedId, 'native:1');
+  assert.match(m.data.lastStatus, /instant reuse/);
+});
+
+test('Tier 1 page cache capture sends raw bytes directly to Go save and bypasses Chrome downloads', async () => {
+  const m = mock();
+  m.api.scripting = {
+    executeScript: async (opts) => {
+      m.calls.push(['executeScript', opts.target, opts.args]);
+      return [{ result: { ok: true, base64: 'AAAA', mimeType: 'image/jpeg' } }];
+    },
+  };
+  m.api.runtime.sendNativeMessage = async (host, payload) => {
+    m.calls.push(['native', host, payload]);
+    if (payload.action === 'save') {
+      return { ok: true, path: 'C:\\Downloads\\Copy Image File\\fast.jpg', mode: 'cache' };
+    }
+    return { ok: false };
+  };
+  const c = createController(m.api);
+  await c.click(
+    { menuItemId: 'copy-image-file', srcUrl: 'https://pbs.twimg.com/media/xyz?format=jpg&name=orig', frameId: 0 },
+    { id: 7, url: 'https://x.com/home' },
+  );
+  assert.equal(m.calls.filter(x => x[0] === 'download').length, 0);
+  assert.equal(m.calls.filter(x => x[0] === 'executeScript').length, 1);
+  const saveCall = m.calls.find(x => x[0] === 'native' && x[2].action === 'save');
+  assert.equal(saveCall[2].data, 'AAAA');
+  assert.equal(saveCall[2].ext, 'jpg');
+  assert.equal(m.data.managed.length, 1);
+  assert.equal(m.data.managed[0].kind, 'native');
+  assert.match(m.data.lastStatus, /instant cache/);
+});
+
+test('Tier 2 Go IDM download handles CORS-blocked images without Chrome downloads', async () => {
+  const m = mock();
+  m.api.scripting = {
+    executeScript: async () => [{ result: { ok: false, reason: 'TypeError' } }],
+  };
+  m.api.runtime.sendNativeMessage = async (host, payload) => {
+    m.calls.push(['native', host, payload]);
+    if (payload.action === 'download') {
+      return { ok: true, path: 'C:\\Downloads\\Copy Image File\\idm.png', mode: 'idm', chunks: 8 };
+    }
+    return { ok: false };
+  };
+  const c = createController(m.api);
+  await c.click(
+    { menuItemId: 'copy-image-file', srcUrl: 'https://cdn.example.com/big.png', pageUrl: 'https://example.com/post' },
+    { id: 3, url: 'https://example.com/post' },
+  );
+  assert.equal(m.calls.filter(x => x[0] === 'download').length, 0);
+  const dlCall = m.calls.find(x => x[0] === 'native' && x[2].action === 'download');
+  assert.equal(dlCall[2].url, 'https://cdn.example.com/big.png');
+  assert.equal(dlCall[2].referer, 'https://example.com/post');
+  assert.match(m.data.lastStatus, /8-thread/);
+});
+
+test('cleanup deletes expired native-managed files via host delete action and protects latest copied', async () => {
+  const m = mock();
+  m.data.settings = { ...DEFAULT_SETTINGS, retentionDays: 7 };
+  m.data.lastCopiedId = 'native:keep';
+  m.data.managed = [
+    { id: 'native:old', kind: 'native', filename: 'C:\\Downloads\\Copy Image File\\old.jpg', directory: 'Copy Image File', createdAt: Date.now() - 10 * 86400000 },
+    { id: 'native:keep', kind: 'native', filename: 'C:\\Downloads\\Copy Image File\\keep.jpg', directory: 'Copy Image File', createdAt: Date.now() - 10 * 86400000 },
+  ];
+  const c = createController(m.api);
+  await c.cleanup();
+  assert.deepEqual(m.calls, [['native', HOST, {
+    action: 'delete',
+    path: 'C:\\Downloads\\Copy Image File\\old.jpg',
+    directory: 'Copy Image File',
+  }]]);
+  assert.deepEqual(m.data.managed.map(x => x.id), ['native:keep']);
+});
+
+test('context menu uses single language based on Chrome UI or saved preference', async () => {
+  const m = mock();
+  const menus = [];
+  m.api.i18n = { getUILanguage: () => 'zh-CN' };
+  m.api.contextMenus = {
+    removeAll: async () => { menus.length = 0; },
+    create: (item) => { menus.push(item); },
+    update: async (id, patch) => {
+      const target = menus.find(item => item.id === id);
+      if (!target) throw new Error('missing');
+      Object.assign(target, patch);
+    },
+  };
+  assert.equal(menuTitleForLang('', { i18n: { getUILanguage: () => 'en-US' } }), 'Copy image file');
+  const c = createController(m.api);
+  await c.install();
+  assert.equal(menus[0].title, '复制图片文件');
+  await c.setLanguage('en');
+  assert.equal(m.data.uiLang, 'en');
+  assert.equal(menus[0].title, 'Copy image file');
+  await c.setLanguage('zh');
+  assert.equal(menus[0].title, '复制图片文件');
+});
+
+test('cleanupNow removes all non-latest tracked files even when retentionDays is 0', async () => {
+  const m = mock();
+  m.data.settings = { ...DEFAULT_SETTINGS, retentionDays: 0 };
+  m.data.lastCopiedId = 'native:latest';
+  m.data.managed = [
+    { id: 'native:old', kind: 'native', filename: 'C:\\Downloads\\Copy Image File\\old.jpg', directory: 'Copy Image File', createdAt: Date.now() },
+    { id: 'native:latest', kind: 'native', filename: 'C:\\Downloads\\Copy Image File\\latest.jpg', directory: 'Copy Image File', createdAt: Date.now() },
+  ];
+  const summary = await createController(m.api).cleanupNow();
+  assert.equal(summary.removed, 1);
+  assert.equal(summary.failures, 0);
+  assert.equal(summary.remaining, 1);
+  assert.deepEqual(m.data.managed.map(x => x.id), ['native:latest']);
 });

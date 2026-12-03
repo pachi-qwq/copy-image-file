@@ -14,7 +14,7 @@ try {
         $name = if ($os -eq 'windows') { 'copy-image-file.exe' } else { 'copy-image-file' }
         Push-Location (Join-Path $root 'host')
         try {
-            $flags = if ($os -eq 'windows') { '-s -w -H=windowsgui' } else { '-s -w' }
+            $flags = if ($os -eq 'windows') { "-s -w -H=windowsgui -X main.buildVersion=$Version" } else { "-s -w -X main.buildVersion=$Version" }
             go build -trimpath -ldflags $flags -o (Join-Path $stage $name) .
             if ($LASTEXITCODE -ne 0) { throw 'Go build failed' }
         } finally { Pop-Location }

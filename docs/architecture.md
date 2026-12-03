@@ -4,15 +4,18 @@
 
 Preserve the downloaded image file's bytes while placing a file reference on the system clipboard. The receiving application controls how pasted files are displayed or encoded.
 
-## Alternatives
+## Fast-path pipeline
 
-One design sends an image URL to the native helper and lets Go download it. That design adds HTTP, authentication, proxy, redirect, and cache behavior to the helper. It also requires rules for which remote URLs the helper can access.
+When the user triggers **Copy image file**, the extension runs a four-tier pipeline designed to minimize latency while preserving the original compressed bytes:
 
-The selected design lets Chrome download the image. The extension passes the completed download's absolute filename to the native helper through native messaging. Chrome owns network requests and download status. The helper owns clipboard writes. No local HTTP server is required.
+1. **Instant URL reuse**: If the same image URL was already downloaded and tracked, the extension asks the native helper to place that existing file back on the clipboard (`{ path }`) without touching the network.
+2. **Page cache capture (`save`)**: Using `activeTab` + `scripting`, the extension reads already-cached image bytes from the active page via `fetch(srcUrl, { cache: 'force-cache', credentials: 'include' })` and sends the raw bytes to the native helper (`{ action: 'save', data, directory, ext }`). The helper writes the file atomically inside the configured Downloads subfolder and copies it to the clipboard, bypassing Chrome's download manager and SafeBrowsing delay.
+3. **Multi-connection Go download (`download`)**: When page capture is blocked (for example by CORS) or unavailable, the extension delegates the URL to the native helper (`{ action: 'download', url, referer, directory, ext }`). The helper honors environment and Windows system proxy settings, probes `Range` support, and splits files `>= 256 KB` across 4–8 parallel HTTP Range connections (IDM-style) before writing the file and copying it to the clipboard.
+4. **Chrome Downloads fallback**: If the native download fails (for example on pages requiring authenticated browser cookies or Cloudflare clearance), the extension falls back to `chrome.downloads.download` and sends the completed absolute filename to the native helper.
 
 ## Data boundary
 
-The request is a JSON object with a `path` string. The reply contains `ok` and an optional `error` string. Native messaging adds a four-byte length prefix to each JSON message. The host validates the local image path before writing clipboard data.
+Native messaging uses a four-byte little-endian length prefix before each JSON message (up to 64 MB for `save` payloads from extension to host). Supported actions are `copy` (default, `{ path }`), `save`, `download`, and `delete` (scoped strictly to regular image files inside the configured Downloads subfolder). The reply contains `ok`, optional `path`, `mode`, `chunks`, and `error`.
 
 The extension's manifest contains a public key. Its derived Chrome extension ID remains stable when users load the extension from different directories. The native host manifest permits only that ID. No private signing key is shipped.
 

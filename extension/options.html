@@ -89,11 +89,11 @@
       </form>
     </section>
 
-    <section class="card" aria-labelledby="activity-heading">
+    <section class="card" aria-labelledby="helper-heading">
       <div class="card-header card-header-inline">
         <div>
-          <h2 id="activity-heading" data-i18n="activityTitle"></h2>
-          <p class="card-desc" data-i18n="activityDesc"></p>
+          <h2 id="helper-heading" data-i18n="helperCardTitle"></h2>
+          <p class="card-desc" data-i18n="helperCardDesc"></p>
         </div>
         <span id="tracked-badge" class="badge badge-muted"></span>
       </div>
@@ -101,19 +101,25 @@
       <dl class="status-list">
         <div class="status-row">
           <dt>
-            <span id="copy-dot" class="status-dot" data-state="idle" aria-hidden="true"></span>
-            <span data-i18n="lastCopyLabel"></span>
+            <span id="helper-dot" class="status-dot" data-state="idle" aria-hidden="true"></span>
+            <span data-i18n="helperLabel"></span>
           </dt>
-          <dd id="copy-status"></dd>
+          <dd id="helper-status"></dd>
         </div>
         <div class="status-row">
           <dt>
-            <span id="cleanup-dot" class="status-dot" data-state="idle" aria-hidden="true"></span>
-            <span data-i18n="cleanupLabel"></span>
+            <span id="cache-dot" class="status-dot" data-state="idle" aria-hidden="true"></span>
+            <span data-i18n="cacheLabel"></span>
           </dt>
-          <dd id="cleanup-status"></dd>
+          <dd id="cache-status"></dd>
         </div>
       </dl>
+
+      <div class="actions">
+        <button type="button" id="check-helper-btn" class="btn-secondary" data-i18n="recheckBtn"></button>
+        <button type="button" id="cleanup-now-btn" class="btn-secondary" data-i18n="cleanupNowBtn"></button>
+        <p id="helper-result" class="status-pill" role="status" aria-live="polite" data-tone="idle"></p>
+      </div>
     </section>
   </main>
 

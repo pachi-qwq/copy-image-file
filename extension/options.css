@@ -79,6 +79,18 @@ body {
   background: var(--bg);
   color: var(--text);
   padding: 28px 20px 40px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input[type="text"],
+input[type="number"],
+.path-preview,
+.field-error,
+.status-pill,
+.status-row dd {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .shell {
